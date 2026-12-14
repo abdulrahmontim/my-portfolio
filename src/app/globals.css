@@ -26,10 +26,23 @@ body {
   font-size: 16px;
   line-height: 1.65;
   background-color: var(--bg);
+  background-image: radial-gradient(
+    ellipse 80% 45% at 50% -10%,
+    color-mix(in srgb, var(--primary) 7%, transparent),
+    transparent 70%
+  );
+  background-repeat: no-repeat;
   color: var(--text);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--primary) 22%, transparent);
+  color: var(--text);
 }
 
 h1 {

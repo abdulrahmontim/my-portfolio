@@ -107,27 +107,27 @@ export default function Header() {
   const isBlogActive = pathname === "/blog" || pathname.startsWith("/blog/");
 
   return (
-    <header className="sticky top-0 z-50 h-[68px] border-b border-border bg-bg/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 h-[64px] border-b border-border/80 bg-bg/80 backdrop-blur-md">
       <div className="max-w-[720px] mx-auto px-6 h-full flex items-center justify-between">
         {/* Left: Logo */}
         <Link
           href="/"
           onClick={closeMenu}
           aria-label="Home"
-          className="flex items-center rounded focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+          className="flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 hover:opacity-85 transition-opacity"
         >
-          <Logo size={36} />
+          <Logo size={34} />
         </Link>
 
         {/* Right (Desktop): Work, Blog, Contact, Theme Toggle */}
         <nav
-          className="hidden md:flex items-center gap-6 h-full text-[15px]"
+          className="hidden md:flex items-center gap-7 h-full text-[15px]"
           aria-label="Main navigation"
         >
           <Link
             href="/#work"
             onClick={closeMenu}
-            className="text-text underline decoration-border underline-offset-[3px] hover:text-primary hover:decoration-primary transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+            className="text-muted hover:text-text transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
           >
             Work
           </Link>
@@ -137,8 +137,8 @@ export default function Header() {
             aria-current={isBlogActive ? "page" : undefined}
             className={`transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
               isBlogActive
-                ? "text-text underline decoration-2 decoration-primary underline-offset-[3px]"
-                : "text-text underline decoration-border underline-offset-[3px] hover:text-primary hover:decoration-primary"
+                ? "text-text font-medium underline decoration-2 decoration-primary underline-offset-[6px]"
+                : "text-muted hover:text-text"
             }`}
           >
             Blog
@@ -146,17 +146,17 @@ export default function Header() {
           <Link
             href="/#contact"
             onClick={closeMenu}
-            className="text-text underline decoration-border underline-offset-[3px] hover:text-primary hover:decoration-primary transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+            className="text-muted hover:text-text transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
           >
             Contact
           </Link>
 
-          {/* Theme Toggle Button (icon only, no border) */}
+          {/* Theme Toggle Button */}
           <button
             type="button"
             onClick={toggleTheme}
             id="themeToggle"
-            className="p-1.5 flex items-center justify-center text-muted hover:text-text transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+            className="p-2 rounded-md border border-border/80 bg-surface/60 flex items-center justify-center text-muted hover:text-text hover:border-primary/50 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
             aria-label="Toggle Theme"
             title={
               theme === "light"
@@ -169,11 +169,11 @@ export default function Header() {
         </nav>
 
         {/* Mobile Controls (<768px): Theme toggle + Hamburger */}
-        <div className="flex items-center gap-3 md:hidden">
+        <div className="flex items-center gap-2.5 md:hidden">
           <button
             type="button"
             onClick={toggleTheme}
-            className="p-1.5 flex items-center justify-center text-muted hover:text-text transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+            className="p-2 rounded-md border border-border/80 bg-surface/60 flex items-center justify-center text-muted hover:text-text hover:border-primary/50 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
             aria-label="Toggle Theme"
             title={
               theme === "light"
@@ -190,7 +190,7 @@ export default function Header() {
             aria-expanded={isOpen}
             aria-controls="mobile-navigation"
             aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
-            className="p-1.5 flex items-center justify-center text-muted hover:text-text transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+            className="p-2 rounded-md border border-border/80 bg-surface/60 flex items-center justify-center text-muted hover:text-text hover:border-primary/50 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
           >
             {isOpen ? (
               <svg
