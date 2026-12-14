@@ -806,6 +806,11 @@ describe("Contact Form Success State Contract", () => {
 
     // No reserved blank space or visible height
     assert.doesNotMatch(componentCode, /min-h-\[65px\]/);
+
+    // Re-attaches load listener on remount & re-renders widget after success reset
+    assert.match(componentCode, /addEventListener\("load"/);
+    assert.match(componentCode, /removeEventListener\("load"/);
+    assert.match(componentCode, /\[turnstileSiteKey,\s*turnstileContainerId,\s*isSuccess\]/);
   });
 
   it("verifies dedicated /privacy page, Footer link to /privacy, and clean contact form", () => {

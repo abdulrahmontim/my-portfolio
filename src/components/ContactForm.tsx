@@ -54,6 +54,7 @@ export default function ContactForm() {
   const widgetIdRef = useRef<string | null>(null);
   const turnstileResolveRef = useRef<((token: string) => void) | null>(null);
   const turnstileRejectRef = useRef<((reason: Error) => void) | null>(null);
+  const turnstileTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Live countdown timer and sessionStorage synchronization
   useEffect(() => {
@@ -118,71 +119,99 @@ export default function ContactForm() {
   }, [status]);
 
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const isSuccess = status === "success";
+
+  const clearTurnstilePending = () => {
+    if (turnstileTimeoutRef.current) {
+      clearTimeout(turnstileTimeoutRef.current);
+      turnstileTimeoutRef.current = null;
+    }
+    turnstileResolveRef.current = null;
+    turnstileRejectRef.current = null;
+  };
+
+  const renderTurnstileWidget = () => {
+    if (!turnstileSiteKey || typeof window === "undefined") return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const cf = (window as any).turnstile;
+    const el = document.getElementById(turnstileContainerId);
+    if (cf && el && !widgetIdRef.current) {
+      try {
+        widgetIdRef.current = cf.render(el, {
+          sitekey: turnstileSiteKey,
+          size: "invisible",
+          execution: "execute",
+          callback: (token: string) => {
+            const resolve = turnstileResolveRef.current;
+            clearTurnstilePending();
+            if (resolve) {
+              resolve(token);
+            }
+          },
+          "error-callback": () => {
+            const reject = turnstileRejectRef.current;
+            clearTurnstilePending();
+            if (reject) {
+              reject(new Error("Turnstile challenge failed"));
+            }
+          },
+          "expired-callback": () => {
+            if (widgetIdRef.current && cf) {
+              try {
+                cf.reset(widgetIdRef.current);
+              } catch {
+                // ignore reset error
+              }
+            }
+          },
+        });
+      } catch {
+        // ignore duplicate render attempt
+      }
+    }
+  };
 
   // Cloudflare Invisible Turnstile integration
   useEffect(() => {
-    if (!turnstileSiteKey || typeof window === "undefined") return;
+    if (!turnstileSiteKey || typeof window === "undefined" || isSuccess) return;
 
     let isMounted = true;
+    const scriptId = "cf-turnstile-script";
 
-    const renderWidget = () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cf = (window as any).turnstile;
-      const el = document.getElementById(turnstileContainerId);
-      if (cf && el && !widgetIdRef.current) {
-        try {
-          widgetIdRef.current = cf.render(el, {
-            sitekey: turnstileSiteKey,
-            size: "invisible",
-            execution: "execute",
-            callback: (token: string) => {
-              if (turnstileResolveRef.current) {
-                turnstileResolveRef.current(token);
-                turnstileResolveRef.current = null;
-              }
-            },
-            "error-callback": () => {
-              if (turnstileRejectRef.current) {
-                turnstileRejectRef.current(new Error("Turnstile challenge failed"));
-                turnstileRejectRef.current = null;
-              }
-            },
-            "expired-callback": () => {
-              if (widgetIdRef.current && cf) {
-                try {
-                  cf.reset(widgetIdRef.current);
-                } catch {
-                  // ignore reset error
-                }
-              }
-            },
-          });
-        } catch {
-          // ignore duplicate render attempt
-        }
-      }
+    const onScriptLoad = () => {
+      if (isMounted) renderTurnstileWidget();
     };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     if ((window as any).turnstile) {
-      renderWidget();
+      renderTurnstileWidget();
     } else {
-      const scriptId = "cf-turnstile-script";
-      if (!document.getElementById(scriptId)) {
-        const script = document.createElement("script");
+      let script = document.getElementById(scriptId) as HTMLScriptElement | null;
+      if (!script) {
+        script = document.createElement("script");
         script.id = scriptId;
         script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
         script.async = true;
         script.defer = true;
-        script.onload = () => {
-          if (isMounted) renderWidget();
-        };
+        script.addEventListener("load", onScriptLoad);
         document.head.appendChild(script);
+      } else {
+        // Re-attach listener if script is still loading (e.g. React StrictMode remount)
+        script.addEventListener("load", onScriptLoad);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        if ((window as any).turnstile) {
+          renderTurnstileWidget();
+        }
       }
     }
 
     return () => {
       isMounted = false;
+      clearTurnstilePending();
+      const script = document.getElementById(scriptId);
+      if (script) {
+        script.removeEventListener("load", onScriptLoad);
+      }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const cf = (window as any).turnstile;
       if (widgetIdRef.current && cf) {
@@ -194,7 +223,8 @@ export default function ContactForm() {
         widgetIdRef.current = null;
       }
     };
-  }, [turnstileSiteKey, turnstileContainerId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turnstileSiteKey, turnstileContainerId, isSuccess]);
 
   const resetTurnstile = () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -211,37 +241,48 @@ export default function ContactForm() {
   const obtainTurnstileToken = async (): Promise<string | undefined> => {
     if (!turnstileSiteKey) return undefined;
 
+    // Wait briefly if Turnstile script is still loading or widget is not yet rendered
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const cf = typeof window !== "undefined" ? (window as any).turnstile : undefined;
+      if (cf && !widgetIdRef.current) {
+        renderTurnstileWidget();
+      }
+      if (cf && widgetIdRef.current) {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const cf = typeof window !== "undefined" ? (window as any).turnstile : undefined;
     const widgetId = widgetIdRef.current;
 
     if (!cf || !widgetId) {
-      // If Turnstile is uninitialized or blocked, pass undefined so server validates configuration
-      return undefined;
+      throw new Error("Turnstile verification timed out. Please try again.");
     }
 
     return new Promise<string>((resolve, reject) => {
+      clearTurnstilePending();
       turnstileResolveRef.current = resolve;
       turnstileRejectRef.current = reject;
 
-      try {
-        cf.reset(widgetId);
-        cf.execute(widgetId);
-      } catch (err) {
-        turnstileResolveRef.current = null;
-        turnstileRejectRef.current = null;
-        reject(err instanceof Error ? err : new Error(String(err)));
-        return;
-      }
-
       // Safety timeout: 15s so the form is never indefinitely locked
-      setTimeout(() => {
-        if (turnstileResolveRef.current) {
-          turnstileResolveRef.current = null;
-          turnstileRejectRef.current = null;
-          reject(new Error("Turnstile verification timed out. Please try again."));
+      turnstileTimeoutRef.current = setTimeout(() => {
+        const pendingReject = turnstileRejectRef.current;
+        clearTurnstilePending();
+        if (pendingReject) {
+          pendingReject(new Error("Turnstile verification timed out. Please try again."));
         }
       }, 15000);
+
+      try {
+        cf.execute(widgetId);
+      } catch (err) {
+        clearTurnstilePending();
+        reject(err instanceof Error ? err : new Error(String(err)));
+      }
     });
   };
 
