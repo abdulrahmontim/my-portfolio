@@ -121,13 +121,13 @@ export default function Header() {
 
         {/* Right (Desktop): Work, Blog, Contact, Theme Toggle */}
         <nav
-          className="hidden md:flex items-center gap-7 h-full text-[15px]"
+          className="hidden md:flex items-center gap-1 h-full text-[14px]"
           aria-label="Main navigation"
         >
           <Link
             href="/#work"
             onClick={closeMenu}
-            className="text-muted hover:text-text transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+            className="px-3 py-1.5 rounded-md text-muted hover:text-text hover:bg-surface transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
           >
             Work
           </Link>
@@ -135,10 +135,10 @@ export default function Header() {
             href="/blog"
             onClick={closeMenu}
             aria-current={isBlogActive ? "page" : undefined}
-            className={`transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
+            className={`px-3 py-1.5 rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
               isBlogActive
-                ? "text-text font-medium underline decoration-2 decoration-primary underline-offset-[6px]"
-                : "text-muted hover:text-text"
+                ? "text-text bg-surface font-medium"
+                : "text-muted hover:text-text hover:bg-surface"
             }`}
           >
             Blog
@@ -146,10 +146,12 @@ export default function Header() {
           <Link
             href="/#contact"
             onClick={closeMenu}
-            className="text-muted hover:text-text transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+            className="px-3 py-1.5 rounded-md text-muted hover:text-text hover:bg-surface transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
           >
             Contact
           </Link>
+
+          <span className="mx-2 h-5 w-px bg-border" aria-hidden="true" />
 
           {/* Theme Toggle Button */}
           <button
@@ -234,13 +236,13 @@ export default function Header() {
       {isOpen && (
         <div
           id="mobile-navigation"
-          className="absolute top-[68px] left-0 right-0 bg-surface border-b border-border shadow-xl px-6 py-4 flex flex-col gap-4 md:hidden"
+          className="absolute top-full left-0 right-0 bg-bg border-b border-border/80 shadow-xl px-6 py-3 md:hidden"
         >
-          <div className="max-w-[720px] mx-auto w-full flex flex-col gap-4">
+          <div className="max-w-[720px] mx-auto w-full flex flex-col">
             <Link
               href="/#work"
               onClick={closeMenu}
-              className="text-base text-text underline decoration-border underline-offset-[3px] hover:text-primary hover:decoration-primary transition-colors py-2"
+              className="text-base text-text hover:text-primary transition-colors py-3 border-b border-border/60"
             >
               Work
             </Link>
@@ -248,10 +250,8 @@ export default function Header() {
               href="/blog"
               onClick={closeMenu}
               aria-current={isBlogActive ? "page" : undefined}
-              className={`text-base py-2 transition-colors ${
-                isBlogActive
-                  ? "text-text underline decoration-2 decoration-primary underline-offset-[3px]"
-                  : "text-text underline decoration-border underline-offset-[3px] hover:text-primary hover:decoration-primary"
+              className={`text-base py-3 border-b border-border/60 transition-colors ${
+                isBlogActive ? "text-primary font-medium" : "text-text hover:text-primary"
               }`}
             >
               Blog
@@ -259,7 +259,7 @@ export default function Header() {
             <Link
               href="/#contact"
               onClick={closeMenu}
-              className="text-base text-text underline decoration-border underline-offset-[3px] hover:text-primary hover:decoration-primary transition-colors py-2"
+              className="text-base text-text hover:text-primary transition-colors py-3"
             >
               Contact
             </Link>
