@@ -450,7 +450,7 @@ export default function ContactForm() {
           aria-live="polite"
           tabIndex={-1}
           ref={successPanelRef}
-          className="success-panel-enter border border-border bg-surface rounded-lg p-6 sm:p-7 space-y-5 focus:outline-none focus:ring-1 focus:ring-primary/40"
+          className="success-panel-enter border border-border bg-surface rounded-xl p-6 sm:p-7 space-y-5 focus:outline-none focus:ring-1 focus:ring-primary/40"
         >
           <div className="flex items-start gap-4">
             <div
@@ -484,7 +484,7 @@ export default function ContactForm() {
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-border bg-bg text-text rounded text-sm font-medium hover:border-primary hover:text-primary transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-border bg-bg text-text rounded-lg text-sm font-medium hover:border-primary hover:text-primary transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
             >
               <span aria-hidden="true">&larr;</span> Send another message
             </button>
@@ -514,7 +514,7 @@ export default function ContactForm() {
         <div
           role="alert"
           aria-live="polite"
-          className="p-3.5 border border-[#b91c1c]/40 dark:border-[#f87171]/40 bg-surface rounded text-sm font-medium text-[#b91c1c] dark:text-[#f87171]"
+          className="p-3.5 border border-error/40 bg-error/5 rounded-lg text-sm font-medium text-error"
         >
           {serverError}
         </div>
@@ -551,7 +551,7 @@ export default function ContactForm() {
         <div className="space-y-1.5">
           <label
             htmlFor={nameId}
-            className="block font-mono text-[12px] uppercase text-muted tracking-wider"
+            className="block font-mono text-[11px] uppercase text-muted tracking-[0.12em]"
           >
             Name
           </label>
@@ -572,15 +572,15 @@ export default function ContactForm() {
             onChange={handleChange}
             className={`w-full bg-bg border ${
               fieldErrors.name
-                ? "border-[#b91c1c] dark:border-[#f87171] focus:border-[#b91c1c] dark:focus:border-[#f87171] focus:ring-1 focus:ring-[#b91c1c] dark:focus:ring-[#f87171]"
-                : "border-border focus:border-primary focus:ring-1 focus:ring-primary"
-            } rounded px-3.5 py-2 text-base text-text placeholder:text-muted focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors`}
+                ? "border-error focus:border-error focus:ring-2 focus:ring-error/25"
+                : "border-border hover:border-muted/50 focus:border-primary focus:ring-2 focus:ring-primary/25"
+            } rounded-lg px-3.5 py-2.5 text-base text-text placeholder:text-muted focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors`}
           />
           {fieldErrors.name && (
             <p
               id={`${nameId}-error`}
               role="alert"
-              className="text-sm font-medium text-[#b91c1c] dark:text-[#f87171] pt-1.5"
+              className="text-sm font-medium text-error pt-1.5"
             >
               {fieldErrors.name}
             </p>
@@ -590,7 +590,7 @@ export default function ContactForm() {
         <div className="space-y-1.5">
           <label
             htmlFor={emailId}
-            className="block font-mono text-[12px] uppercase text-muted tracking-wider"
+            className="block font-mono text-[11px] uppercase text-muted tracking-[0.12em]"
           >
             Email
           </label>
@@ -611,15 +611,15 @@ export default function ContactForm() {
             onChange={handleChange}
             className={`w-full bg-bg border ${
               fieldErrors.email
-                ? "border-[#b91c1c] dark:border-[#f87171] focus:border-[#b91c1c] dark:focus:border-[#f87171] focus:ring-1 focus:ring-[#b91c1c] dark:focus:ring-[#f87171]"
-                : "border-border focus:border-primary focus:ring-1 focus:ring-primary"
-            } rounded px-3.5 py-2 text-base text-text placeholder:text-muted focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors`}
+                ? "border-error focus:border-error focus:ring-2 focus:ring-error/25"
+                : "border-border hover:border-muted/50 focus:border-primary focus:ring-2 focus:ring-primary/25"
+            } rounded-lg px-3.5 py-2.5 text-base text-text placeholder:text-muted focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors`}
           />
           {fieldErrors.email && (
             <p
               id={`${emailId}-error`}
               role="alert"
-              className="text-sm font-medium text-[#b91c1c] dark:text-[#f87171] pt-1.5"
+              className="text-sm font-medium text-error pt-1.5"
             >
               {fieldErrors.email}
             </p>
@@ -631,7 +631,7 @@ export default function ContactForm() {
       <div className="space-y-1.5">
         <label
           htmlFor={subjectId}
-          className="block font-mono text-[12px] uppercase text-muted tracking-wider"
+          className="block font-mono text-[11px] uppercase text-muted tracking-[0.12em]"
         >
           Subject (Optional)
         </label>
@@ -646,15 +646,15 @@ export default function ContactForm() {
           onChange={handleChange}
           className={`w-full bg-bg border ${
             fieldErrors.subject
-              ? "border-[#b91c1c] dark:border-[#f87171] focus:border-[#b91c1c] dark:focus:border-[#f87171] focus:ring-1 focus:ring-[#b91c1c] dark:focus:ring-[#f87171]"
-              : "border-border focus:border-primary focus:ring-1 focus:ring-primary"
-          } rounded px-3.5 py-2 text-base text-text placeholder:text-muted focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors`}
+              ? "border-error focus:border-error focus:ring-2 focus:ring-error/25"
+              : "border-border hover:border-muted/50 focus:border-primary focus:ring-2 focus:ring-primary/25"
+          } rounded-lg px-3.5 py-2.5 text-base text-text placeholder:text-muted focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors`}
         />
         {fieldErrors.subject && (
           <p
             id={`${subjectId}-error`}
             role="alert"
-            className="text-sm font-medium text-[#b91c1c] dark:text-[#f87171] pt-1.5"
+            className="text-sm font-medium text-error pt-1.5"
           >
             {fieldErrors.subject}
           </p>
@@ -665,7 +665,7 @@ export default function ContactForm() {
       <div className="space-y-1.5">
         <label
           htmlFor={messageId}
-          className="block font-mono text-[12px] uppercase text-muted tracking-wider"
+          className="block font-mono text-[11px] uppercase text-muted tracking-[0.12em]"
         >
           Message
         </label>
@@ -685,15 +685,15 @@ export default function ContactForm() {
           onChange={handleChange}
           className={`w-full bg-bg border ${
             fieldErrors.message
-              ? "border-[#b91c1c] dark:border-[#f87171] focus:border-[#b91c1c] dark:focus:border-[#f87171] focus:ring-1 focus:ring-[#b91c1c] dark:focus:ring-[#f87171]"
-              : "border-border focus:border-primary focus:ring-1 focus:ring-primary"
-          } rounded px-3.5 py-2 text-base text-text placeholder:text-muted focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors resize-y`}
+              ? "border-error focus:border-error focus:ring-2 focus:ring-error/25"
+              : "border-border hover:border-muted/50 focus:border-primary focus:ring-2 focus:ring-primary/25"
+          } rounded-lg px-3.5 py-2.5 text-base text-text placeholder:text-muted focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed transition-colors resize-y`}
         />
         {fieldErrors.message && (
           <p
             id={`${messageId}-error`}
             role="alert"
-            className="text-sm font-medium text-[#b91c1c] dark:text-[#f87171] pt-1.5"
+            className="text-sm font-medium text-error pt-1.5"
           >
             {fieldErrors.message}
           </p>
@@ -710,7 +710,7 @@ export default function ContactForm() {
         <button
           type="submit"
           disabled={status === "submitting" || (cooldownSeconds !== null && cooldownSeconds > 0)}
-          className="inline-flex items-center justify-center px-5 py-2.5 bg-primary text-on-primary font-medium rounded hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer text-base"
+          className="inline-flex items-center justify-center px-5 py-2.5 bg-primary text-on-primary font-medium rounded-lg shadow-[0_0_0_1px_var(--primary),0_8px_24px_-8px_var(--primary)] hover:brightness-110 active:translate-y-px transition focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer text-base"
         >
           {cooldownSeconds !== null && cooldownSeconds > 0 ? (
             <span>

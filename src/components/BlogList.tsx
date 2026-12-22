@@ -11,6 +11,11 @@ interface BlogListProps {
   initialCategory?: string;
 }
 
+const PILL_BASE =
+  "px-3 py-1 rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
+const ACTIVE_PILL = `${PILL_BASE} border-primary/50 bg-primary/10 text-text font-medium`;
+const IDLE_PILL = `${PILL_BASE} border-border/80 text-muted hover:text-text hover:border-muted/60`;
+
 function formatDate(date: Date): string {
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
@@ -54,13 +59,13 @@ function BlogListInner({ posts, initialCategory }: BlogListProps) {
   return (
     <div>
       {/* Filter row: plain text options */}
-      <div className="flex flex-wrap items-center gap-6 text-sm mb-10 pb-3 border-b border-border">
+      <nav aria-label="Filter posts" className="flex flex-wrap items-center gap-2 text-sm mb-10">
         <Link
           href="/blog"
           className={
             isAllActive
-              ? "text-text underline decoration-2 decoration-primary underline-offset-[6px] font-medium"
-              : "text-muted hover:text-text transition-colors"
+              ? ACTIVE_PILL
+              : IDLE_PILL
           }
         >
           All
@@ -69,8 +74,8 @@ function BlogListInner({ posts, initialCategory }: BlogListProps) {
           href="/blog?type=challenge"
           className={
             activeType === "challenge"
-              ? "text-text underline decoration-2 decoration-primary underline-offset-[6px] font-medium"
-              : "text-muted hover:text-text transition-colors"
+              ? ACTIVE_PILL
+              : IDLE_PILL
           }
         >
           Challenges
@@ -81,14 +86,14 @@ function BlogListInner({ posts, initialCategory }: BlogListProps) {
             href={`/blog/category/${cat.key}`}
             className={
               activeCategory === cat.key
-                ? "text-text underline decoration-2 decoration-primary underline-offset-[6px] font-medium"
-                : "text-muted hover:text-text transition-colors"
+                ? ACTIVE_PILL
+                : IDLE_PILL
             }
           >
             {cat.label}
           </Link>
         ))}
-      </div>
+      </nav>
 
       {/* Posts List */}
       {filteredPosts.length === 0 ? (
@@ -96,15 +101,15 @@ function BlogListInner({ posts, initialCategory }: BlogListProps) {
           No posts found.
         </p>
       ) : (
-        <div className="divide-y divide-border">
+        <ul className="divide-y divide-border/70 border-y border-border/70">
           {filteredPosts.map((post) => {
             const formattedDate = formatDate(post.frontmatter.publishedAt);
             const isBuilding = post.frontmatter.status === "building";
 
             return (
-              <div
+              <li
                 key={post.slug}
-                className="py-6 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-6"
+                className="group relative py-6 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-6"
               >
                 {/* Fixed-width date column */}
                 <time
@@ -119,7 +124,7 @@ function BlogListInner({ posts, initialCategory }: BlogListProps) {
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <Link
                       href={`/blog/${post.slug}`}
-                      className="group inline-block"
+                      className="inline-block after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 rounded-sm"
                     >
                       <h3 className="text-[17px] leading-[1.4] font-semibold text-text group-hover:text-primary transition-colors">
                         {post.frontmatter.title}
@@ -159,10 +164,10 @@ function BlogListInner({ posts, initialCategory }: BlogListProps) {
                     {post.frontmatter.summary}
                   </p>
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );

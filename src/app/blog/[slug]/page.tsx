@@ -112,7 +112,7 @@ export default async function BlogPostPage({ params }: PageProps) {
   };
 
   return (
-    <article className="w-full max-w-[720px] mx-auto px-6 py-12">
+    <article className="w-full max-w-[720px] mx-auto px-6 py-14 sm:py-16">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(blogPostingJsonLd) }}
@@ -122,15 +122,15 @@ export default async function BlogPostPage({ params }: PageProps) {
       <div className="mb-6">
         <Link
           href="/blog"
-          className="text-muted hover:text-primary text-xs font-mono transition-colors inline-flex items-center gap-1.5"
+          className="text-muted hover:text-primary text-xs font-mono transition-colors inline-flex items-center gap-1.5 px-2.5 py-1 -ml-2.5 rounded-md hover:bg-surface"
         >
           &larr; Blog
         </Link>
       </div>
 
       {/* Header */}
-      <header className="mb-8">
-        <h1 className="text-[32px] font-semibold text-text leading-[1.2] mb-3">
+      <header className="mb-10 pb-8 border-b border-border/70">
+        <h1 className="text-[32px] sm:text-[40px] font-semibold text-text leading-[1.15] tracking-[-0.025em] mb-4">
           {frontmatter.title}
         </h1>
 
@@ -171,9 +171,14 @@ export default async function BlogPostPage({ params }: PageProps) {
 
         {/* Tags as plain muted #tag text */}
         {frontmatter.tags && frontmatter.tags.length > 0 && (
-          <div className="flex flex-wrap gap-3 font-mono text-[12px] text-muted">
+          <div className="flex flex-wrap gap-1.5 font-mono text-[11px] text-muted">
             {frontmatter.tags.map((tag) => (
-              <span key={tag}>#{tag}</span>
+              <span
+                key={tag}
+                className="rounded border border-border/70 bg-surface/60 px-2 py-0.5"
+              >
+                #{tag}
+              </span>
             ))}
           </div>
         )}
@@ -181,7 +186,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
       {/* For challenges, a "Goal" block */}
       {frontmatter.type === "challenge" && frontmatter.goal && (
-        <div className="py-4 my-8 border-y border-border space-y-2">
+        <div className="p-5 my-8 rounded-xl border border-border/80 border-l-2 border-l-primary bg-surface/40 space-y-2">
           <div className="font-mono text-[12px] uppercase text-muted tracking-wider">
             Goal
           </div>
@@ -193,7 +198,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
       {/* 16:9 video if present */}
       {frontmatter.type === "challenge" && frontmatter.video && (
-        <div className="my-8 aspect-video w-full overflow-hidden border border-border">
+        <div className="my-8 aspect-video w-full overflow-hidden rounded-xl border border-border">
           <iframe
             src={frontmatter.video}
             title={`${frontmatter.title} video`}
@@ -209,11 +214,11 @@ export default async function BlogPostPage({ params }: PageProps) {
 
       {/* Simple previous/next row */}
       {(prev || next) && (
-        <nav className="mt-16 pt-8 border-t border-border flex items-center justify-between gap-4">
+        <nav aria-label="More posts" className="mt-16 pt-8 border-t border-border grid grid-cols-2 gap-3">
           {prev ? (
             <Link
               href={`/blog/${prev.slug}`}
-              className="group flex flex-col text-left max-w-[48%] no-underline"
+              className="group flex flex-col text-left rounded-xl border border-border/80 bg-surface/40 hover:border-primary/40 p-4 transition-colors no-underline"
             >
               <span className="font-mono text-[12px] text-muted group-hover:text-primary transition-colors">
                 &larr; Previous
@@ -228,7 +233,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           {next ? (
             <Link
               href={`/blog/${next.slug}`}
-              className="group flex flex-col text-right max-w-[48%] no-underline ml-auto"
+              className="col-start-2 group flex flex-col text-right rounded-xl border border-border/80 bg-surface/40 hover:border-primary/40 p-4 transition-colors no-underline"
             >
               <span className="font-mono text-[12px] text-muted group-hover:text-primary transition-colors">
                 Next &rarr;
