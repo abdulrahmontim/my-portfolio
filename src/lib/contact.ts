@@ -725,9 +725,9 @@ export async function processContactSubmission(
   const apiKey = options.apiKey ?? process.env.RESEND_API_KEY;
   const toEmail = options.toEmail ?? process.env.CONTACT_EMAIL;
   const fromEmail =
-    options.fromEmail ??
-    process.env.RESEND_FROM_EMAIL ??
-    "Portfolio Contact <onboarding@resend.dev>";
+    (options.fromEmail ||
+    process.env.RESEND_FROM_EMAIL ||
+    "Portfolio Contact <onboarding@resend.dev>").trim();
 
   if (!apiKey || !toEmail) {
     console.error("Contact form error: RESEND_API_KEY or CONTACT_EMAIL is missing.");
