@@ -798,8 +798,11 @@ describe("Contact Form Success State Contract", () => {
   it("verifies ContactForm configures Invisible Turnstile without reserved blank space", () => {
     const componentCode = fs.readFileSync(path.resolve("src/components/ContactForm.tsx"), "utf8");
 
-    // Invisible mode configuration
-    assert.match(componentCode, /size:\s*"invisible"/);
+    // Hidden-unless-needed configuration. "invisible" is not a valid Turnstile
+    // size (only normal | flexible | compact); it makes execute() throw and no
+    // token is ever issued, which broke the live contact form.
+    assert.doesNotMatch(componentCode, /size:\s*"invisible"/);
+    assert.match(componentCode, /appearance:\s*"interaction-only"/);
     assert.match(componentCode, /execution:\s*"execute"/);
     assert.match(componentCode, /obtainTurnstileToken/);
     assert.match(componentCode, /resetTurnstile/);

@@ -139,7 +139,11 @@ export default function ContactForm() {
       try {
         widgetIdRef.current = cf.render(el, {
           sitekey: turnstileSiteKey,
-          size: "invisible",
+          // Turnstile has no "invisible" size: passing it makes execute() throw
+          // and no token is ever issued. Invisible/managed behaviour is chosen
+          // per site key in the Cloudflare dashboard; "interaction-only" keeps
+          // the widget hidden unless Cloudflare needs the visitor to interact.
+          appearance: "interaction-only",
           execution: "execute",
           callback: (token: string) => {
             const resolve = turnstileResolveRef.current;
@@ -148,12 +152,15 @@ export default function ContactForm() {
               resolve(token);
             }
           },
-          "error-callback": () => {
+          "error-callback": (errorCode?: string) => {
+            console.warn("Turnstile challenge error:", errorCode);
             const reject = turnstileRejectRef.current;
             clearTurnstilePending();
             if (reject) {
               reject(new Error("Turnstile challenge failed"));
             }
+            // Returning true tells Turnstile the error was handled.
+            return true;
           },
           "expired-callback": () => {
             if (widgetIdRef.current && cf) {
@@ -165,8 +172,8 @@ export default function ContactForm() {
             }
           },
         });
-      } catch {
-        // ignore duplicate render attempt
+      } catch (err) {
+        console.error("Turnstile render failed:", err);
       }
     }
   };
@@ -700,9 +707,9 @@ export default function ContactForm() {
         )}
       </div>
 
-      {/* Invisible Turnstile Container (zero layout space) */}
+      {/* Turnstile container: empty unless Cloudflare needs an interactive check */}
       {turnstileSiteKey && (
-        <div id={turnstileContainerId} aria-hidden="true" />
+        <div id={turnstileContainerId} />
       )}
 
       {/* Submit Button & Secondary Direct Contact */}
