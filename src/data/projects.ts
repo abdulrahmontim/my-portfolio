@@ -46,6 +46,18 @@ export const projects: Project[] = [
     stack: ["Django", "PostgreSQL", "JWT"],
   },
   {
+    title: "Chirpy",
+    repoUrl: "https://github.com/abdulrahmontim/chirpy",
+    description:
+      "A JSON API for a small social network, covering the auth, permissions and webhook plumbing most real backends need.",
+    bullets: [
+      "Implemented Argon2 password hashing with one-hour JWT access tokens and revocable 60-day refresh tokens.",
+      "Enforced ownership rules so users can only post as themselves and delete their own chirps.",
+      "Secured a payment-provider webhook with API-key auth to upgrade accounts, with type-safe Drizzle queries and versioned migrations.",
+    ],
+    stack: ["TypeScript", "Express", "PostgreSQL", "Drizzle"],
+  },
+  {
     title: "CHIP-8 Emulator",
     repoUrl: "https://github.com/abdulrahmontim/CHIP8-emulator",
     description:
@@ -68,5 +80,17 @@ export const projects: Project[] = [
       "Tracked task states persistently using SQLite for fault tolerance.",
     ],
     stack: ["FastAPI", "AsyncIO", "SQLite"],
+  },
+  {
+    title: "Gator",
+    repoUrl: "https://github.com/abdulrahmontim/gator",
+    description:
+      "A multi-user RSS feed aggregator for the command line, backed by PostgreSQL.",
+    bullets: [
+      "Built a long-running aggregator that fetches the least recently updated feed on each interval.",
+      "Stored posts in PostgreSQL, de-duplicated by URL, with feeds shared and followed across users.",
+      "Modelled the schema with Drizzle ORM and versioned SQL migrations.",
+    ],
+    stack: ["TypeScript", "PostgreSQL", "Drizzle"],
   },
 ];
