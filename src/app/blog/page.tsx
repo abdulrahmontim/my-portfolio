@@ -29,11 +29,18 @@ export default function BlogPage() {
   const posts = getAllPosts();
 
   return (
-    <div className="w-full max-w-[720px] mx-auto px-6 py-12">
-      <header className="mb-8">
-        <h1 className="text-[32px] font-semibold leading-[1.2] text-text">
+    <div className="w-full max-w-[720px] mx-auto px-6 py-14 sm:py-16">
+      <header className="mb-8 space-y-3">
+        <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-primary">
+          Writing
+        </p>
+        <h1 className="text-[36px] sm:text-[44px] font-semibold leading-[1.1] tracking-[-0.025em] text-text">
           Blog
         </h1>
+        <p className="text-muted text-base sm:text-[17px] leading-[1.65] max-w-[58ch]">
+          Notes on electronics, software architecture, backend engineering,
+          psychology, and learning in public.
+        </p>
       </header>
 
       <BlogList posts={posts} />
