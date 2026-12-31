@@ -457,6 +457,8 @@ export interface TurnstileVerificationResult {
   error?: string;
 }
 
+const TURNSTILE_SECRET_ERROR_CODES = new Set(["missing-input-secret", "invalid-input-secret"]);
+
 /**
  * Verifies Cloudflare Turnstile bot verification token with Cloudflare's Siteverify API.
  * In production (NODE_ENV === "production"), TURNSTILE_SECRET_KEY is strictly required and fails closed
@@ -521,6 +523,23 @@ export async function verifyTurnstileToken(
     };
 
     if (!data.success) {
+      const errorCodes = data["error-codes"] ?? [];
+      // Logged so failures can be diagnosed from the deployment logs.
+      console.warn("Turnstile siteverify rejected token:", errorCodes.join(", ") || "no error codes");
+      // A bad or missing secret is a deployment problem, not a bot: report it
+      // as a configuration error instead of blaming the visitor.
+      if (errorCodes.some((code) => TURNSTILE_SECRET_ERROR_CODES.has(code))) {
+        console.error(
+          "Turnstile configuration error: TURNSTILE_SECRET_KEY was rejected by Cloudflare. " +
+            "Check that it belongs to the same widget as NEXT_PUBLIC_TURNSTILE_SITE_KEY."
+        );
+        return {
+          success: false,
+          misconfigured: true,
+          error:
+            "Verification service is temporarily unavailable. Please try again or reach out by email.",
+        };
+      }
       return {
         success: false,
         error: "Bot verification failed or expired. Please refresh and try again.",
