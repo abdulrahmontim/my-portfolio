@@ -27,6 +27,17 @@ function formatCooldownNotice(seconds: number): string {
   return ` Please wait ${seconds} second${seconds === 1 ? "" : "s"} before trying again.`;
 }
 
+interface TurnstileWaiter {
+  resolve: (token: string) => void;
+  reject: (reason: Error) => void;
+  timeout: ReturnType<typeof setTimeout>;
+}
+
+// Give Turnstile's automatic retries room before reporting a failure.
+const TURNSTILE_MAX_ERRORS = 3;
+const TURNSTILE_RETRY_INTERVAL_MS = 2000;
+const TURNSTILE_WAIT_MS = 45000;
+
 export default function ContactForm() {
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
@@ -50,11 +61,14 @@ export default function ContactForm() {
   const cooldownEndRef = useRef<number | null>(null);
   const isSubmittingRef = useRef<boolean>(false);
 
-  // Invisible Turnstile execution and widget references
+  // Turnstile widget state. Tokens are single-use and expire after 300s, so a
+  // token is fetched ahead of time (when the visitor starts filling the form),
+  // held until submit, then discarded and the widget reset.
   const widgetIdRef = useRef<string | null>(null);
-  const turnstileResolveRef = useRef<((token: string) => void) | null>(null);
-  const turnstileRejectRef = useRef<((reason: Error) => void) | null>(null);
-  const turnstileTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const turnstileTokenRef = useRef<string | null>(null);
+  const turnstileRunningRef = useRef<boolean>(false);
+  const turnstileErrorCountRef = useRef<number>(0);
+  const turnstileWaitersRef = useRef<TurnstileWaiter[]>([]);
 
   // Live countdown timer and sessionStorage synchronization
   useEffect(() => {
@@ -121,13 +135,35 @@ export default function ContactForm() {
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const isSuccess = status === "success";
 
-  const clearTurnstilePending = () => {
-    if (turnstileTimeoutRef.current) {
-      clearTimeout(turnstileTimeoutRef.current);
-      turnstileTimeoutRef.current = null;
+  // Hand a token (or a final error) to every submit waiting on the challenge.
+  const settleTurnstileWaiters = (token: string | null, error?: Error) => {
+    const waiters = turnstileWaitersRef.current;
+    turnstileWaitersRef.current = [];
+    for (const waiter of waiters) {
+      clearTimeout(waiter.timeout);
+      if (token) waiter.resolve(token);
+      else waiter.reject(error ?? new Error("Turnstile challenge failed"));
     }
-    turnstileResolveRef.current = null;
-    turnstileRejectRef.current = null;
+  };
+
+  const clearTurnstilePending = () => {
+    settleTurnstileWaiters(null, new Error("Turnstile verification cancelled"));
+    turnstileRunningRef.current = false;
+  };
+
+  const resetTurnstile = () => {
+    turnstileTokenRef.current = null;
+    turnstileRunningRef.current = false;
+    turnstileErrorCountRef.current = 0;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const cf = typeof window !== "undefined" ? (window as any).turnstile : undefined;
+    if (cf && widgetIdRef.current) {
+      try {
+        cf.reset(widgetIdRef.current);
+      } catch {
+        // ignore reset error
+      }
+    }
   };
 
   const renderTurnstileWidget = () => {
@@ -145,37 +181,69 @@ export default function ContactForm() {
           // the widget hidden unless Cloudflare needs the visitor to interact.
           appearance: "interaction-only",
           execution: "execute",
+          // A first attempt often fails transiently (error 600010 and friends).
+          // Let Turnstile retry quickly instead of failing the submission on
+          // the first error.
+          retry: "auto",
+          "retry-interval": TURNSTILE_RETRY_INTERVAL_MS,
+          "refresh-expired": "manual",
           callback: (token: string) => {
-            const resolve = turnstileResolveRef.current;
-            clearTurnstilePending();
-            if (resolve) {
-              resolve(token);
-            }
+            turnstileRunningRef.current = false;
+            turnstileErrorCountRef.current = 0;
+            turnstileTokenRef.current = token;
+            settleTurnstileWaiters(token);
           },
           "error-callback": (errorCode?: string) => {
-            console.warn("Turnstile challenge error:", errorCode);
-            const reject = turnstileRejectRef.current;
-            clearTurnstilePending();
-            if (reject) {
-              reject(new Error("Turnstile challenge failed"));
+            turnstileErrorCountRef.current += 1;
+            console.warn(
+              `Turnstile challenge error ${errorCode ?? "unknown"} (attempt ${turnstileErrorCountRef.current})`
+            );
+            // Only give up after several failed attempts; Turnstile keeps
+            // retrying, and a token that arrives later is kept for the next try.
+            if (turnstileErrorCountRef.current >= TURNSTILE_MAX_ERRORS) {
+              settleTurnstileWaiters(null, new Error("Turnstile challenge failed"));
             }
             // Returning true tells Turnstile the error was handled.
             return true;
           },
           "expired-callback": () => {
-            if (widgetIdRef.current && cf) {
-              try {
-                cf.reset(widgetIdRef.current);
-              } catch {
-                // ignore reset error
-              }
-            }
+            turnstileTokenRef.current = null;
+            resetTurnstile();
+          },
+          "timeout-callback": () => {
+            turnstileTokenRef.current = null;
+            resetTurnstile();
           },
         });
       } catch (err) {
         console.error("Turnstile render failed:", err);
       }
     }
+  };
+
+  // Start a challenge unless one is running or a token is already waiting.
+  const startTurnstile = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const cf = typeof window !== "undefined" ? (window as any).turnstile : undefined;
+    const widgetId = widgetIdRef.current;
+    if (!cf || !widgetId || turnstileRunningRef.current || turnstileTokenRef.current) return;
+    turnstileRunningRef.current = true;
+    turnstileErrorCountRef.current = 0;
+    try {
+      cf.execute(widgetId);
+    } catch (err) {
+      turnstileRunningRef.current = false;
+      console.error("Turnstile execute failed:", err);
+      settleTurnstileWaiters(null, err instanceof Error ? err : new Error(String(err)));
+    }
+  };
+
+  // Called when the visitor first focuses a field, so the token is usually
+  // ready before they press Send.
+  const prefetchTurnstileToken = () => {
+    if (!turnstileSiteKey || isSuccess) return;
+    renderTurnstileWidget();
+    startTurnstile();
   };
 
   // Cloudflare Invisible Turnstile integration
@@ -233,18 +301,6 @@ export default function ContactForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnstileSiteKey, turnstileContainerId, isSuccess]);
 
-  const resetTurnstile = () => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const cf = typeof window !== "undefined" ? (window as any).turnstile : undefined;
-    if (cf && widgetIdRef.current) {
-      try {
-        cf.reset(widgetIdRef.current);
-      } catch {
-        // ignore reset error
-      }
-    }
-  };
-
   const obtainTurnstileToken = async (): Promise<string | undefined> => {
     if (!turnstileSiteKey) return undefined;
 
@@ -262,35 +318,34 @@ export default function ContactForm() {
       await new Promise((r) => setTimeout(r, 100));
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const cf = typeof window !== "undefined" ? (window as any).turnstile : undefined;
-    const widgetId = widgetIdRef.current;
-
-    if (!cf || !widgetId) {
+    if (!widgetIdRef.current) {
       throw new Error("Turnstile verification timed out. Please try again.");
     }
 
-    return new Promise<string>((resolve, reject) => {
-      clearTurnstilePending();
-      turnstileResolveRef.current = resolve;
-      turnstileRejectRef.current = reject;
+    // A token fetched while the visitor was typing: use it straight away.
+    if (turnstileTokenRef.current) {
+      const token = turnstileTokenRef.current;
+      turnstileTokenRef.current = null;
+      return token;
+    }
 
-      // Safety timeout: 15s so the form is never indefinitely locked
-      turnstileTimeoutRef.current = setTimeout(() => {
-        const pendingReject = turnstileRejectRef.current;
-        clearTurnstilePending();
-        if (pendingReject) {
-          pendingReject(new Error("Turnstile verification timed out. Please try again."));
-        }
-      }, 15000);
-
-      try {
-        cf.execute(widgetId);
-      } catch (err) {
-        clearTurnstilePending();
-        reject(err instanceof Error ? err : new Error(String(err)));
-      }
+    const token = await new Promise<string>((resolve, reject) => {
+      const waiter: TurnstileWaiter = {
+        resolve,
+        reject,
+        // Safety timeout so the form is never indefinitely locked. Long
+        // enough for retries and for a visitor to tick an interactive check.
+        timeout: setTimeout(() => {
+          turnstileWaitersRef.current = turnstileWaitersRef.current.filter((w) => w !== waiter);
+          reject(new Error("Turnstile verification timed out. Please try again."));
+        }, TURNSTILE_WAIT_MS),
+      };
+      turnstileWaitersRef.current.push(waiter);
+      startTurnstile();
     });
+    // Tokens are single-use: never hand the same one out twice.
+    turnstileTokenRef.current = null;
+    return token;
   };
 
   const handleChange = (
@@ -514,6 +569,7 @@ export default function ContactForm() {
   return (
     <form
       onSubmit={handleSubmit}
+      onFocus={prefetchTurnstileToken}
       noValidate
       className="space-y-5"
     >

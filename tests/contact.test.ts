@@ -347,6 +347,53 @@ describe("Contact Form Security & Abuse Prevention", () => {
       assert.strictEqual(res.success, false);
       assert.strictEqual(res.error?.includes("not completed"), true);
     });
+
+    const withSiteverifyResponse = async (
+      body: unknown,
+      run: () => Promise<void>
+    ) => {
+      const originalFetch = globalThis.fetch;
+      const originalWarn = console.warn;
+      const originalError = console.error;
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        })) as typeof fetch;
+      console.warn = () => {};
+      console.error = () => {};
+      try {
+        await run();
+      } finally {
+        globalThis.fetch = originalFetch;
+        console.warn = originalWarn;
+        console.error = originalError;
+      }
+    };
+
+    it("reports a secret rejected by Cloudflare as misconfiguration, not a bot", async () => {
+      await withSiteverifyResponse(
+        { success: false, "error-codes": ["invalid-input-secret"] },
+        async () => {
+          const res = await verifyTurnstileToken("token", "1.2.3.4", "0x4AAAAAAwrong_secret", true);
+          assert.strictEqual(res.success, false);
+          assert.strictEqual(res.misconfigured, true);
+          assert.match(res.error || "", /temporarily unavailable/i);
+        }
+      );
+    });
+
+    it("treats an invalid or expired token as a failed bot check", async () => {
+      await withSiteverifyResponse(
+        { success: false, "error-codes": ["invalid-input-response"] },
+        async () => {
+          const res = await verifyTurnstileToken("token", "1.2.3.4", "0x4AAAAAAtest_secret", true);
+          assert.strictEqual(res.success, false);
+          assert.strictEqual(res.misconfigured, undefined);
+          assert.match(res.error || "", /failed or expired/i);
+        }
+      );
+    });
   });
 
   describe("formatContactEmail", () => {
@@ -804,6 +851,12 @@ describe("Contact Form Success State Contract", () => {
     assert.doesNotMatch(componentCode, /size:\s*"invisible"/);
     assert.match(componentCode, /appearance:\s*"interaction-only"/);
     assert.match(componentCode, /execution:\s*"execute"/);
+    // The first transient challenge error must not fail the submission:
+    // Turnstile retries, and the form waits for several errors before giving up.
+    assert.match(componentCode, /retry:\s*"auto"/);
+    assert.match(componentCode, /TURNSTILE_MAX_ERRORS/);
+    // The token is fetched ahead of time, when the visitor focuses the form.
+    assert.match(componentCode, /onFocus=\{prefetchTurnstileToken\}/);
     assert.match(componentCode, /obtainTurnstileToken/);
     assert.match(componentCode, /resetTurnstile/);
 
